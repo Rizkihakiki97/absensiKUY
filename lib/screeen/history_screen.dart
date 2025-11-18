@@ -1,6 +1,5 @@
+import 'package:absenkuy/models/attendance_manager.dart';
 import 'package:flutter/material.dart';
-import '../providers/attendance_provider.dart';
-import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 class HistoryScreen extends StatelessWidget {
@@ -8,7 +7,8 @@ class HistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final attend = context.watch<AttendanceProvider>();
+    final attend = AttendanceManager.instance.history;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Riwayat Kehadiran'),
@@ -17,16 +17,15 @@ class HistoryScreen extends StatelessWidget {
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: attend.history.length,
+        itemCount: attend.length,
         itemBuilder: (c, i) {
-          final a = attend.history[i];
+          final a = attend[i];
           final d = DateFormat('EEEE, dd MMM').format(a.date);
-          final inTime = a.checkIn != null
-              ? DateFormat('HH:mm').format(a.checkIn!)
-              : '-';
+          final inTime = DateFormat('HH:mm').format(a.checkIn);
           final outTime = a.checkOut != null
               ? DateFormat('HH:mm').format(a.checkOut!)
               : '-';
+
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),

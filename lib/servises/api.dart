@@ -1,85 +1,113 @@
-// import 'dart:convert';
-// import 'dart:developer';
+// pastikan path file ini sama dengan yang kamu import di screen
+import 'dart:convert';
 
-// import 'package:http/http.dart' as http;
-// import 'package:ppkd_b4/day_33/models/user.dart';
-// import 'package:ppkd_b4/day_34/endpoint.dart';
-// import 'package:ppkd_b4/day_34/models/batch_model.dart';
-// import 'package:ppkd_b4/day_34/models/training_models.dart';
+import 'package:http/http.dart' as http;
 
-// class AuthAPI {
-//   static Future<RegisterModel> registerUser({
-//     required String email,
-//     required String name,
-//     required String password,
-//     required String jenisKelamin, // 'L' / 'P'
-//     required int batchId,
-//     required int trainingId,
-//     String profilePhoto = "", // sementara kosong
-//   }) async {
-//     final url = Uri.parse(Endpoint.register);
-//     final response = await http.post(
-//       url,
-//       headers: {"Accept": "application/json"},
-//       body: {
-//         "name": name,
-//         "email": email,
-//         "password": password,
-//         "jenis_kelamin": jenisKelamin,
-//         "profile_photo": profilePhoto,
-//         "batch_id": batchId.toString(),
-//         "training_id": trainingId.toString(),
-//       },
-//     );
+import '../endpoint.dart';
+import '../models/user_model.dart';
 
-//     log(response.body);
-//     log('status: ${response.statusCode}');
+class AuthAPI {
+  // Fungsi register mengembalikan bool (true = berhasil)
+  static Future<bool> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    final url = Uri.parse(Endpoint.register);
 
-//     if (response.statusCode == 200 || response.statusCode == 201) {
-//       return RegisterModel.fromJson(json.decode(response.body));
-//     } else {
-//       final error = json.decode(response.body);
-//       throw Exception(error["message"] ?? "Terjadi kesalahan");
-//     }
-//   }
-// }
+    final response = await http.post(
+      url,
+      headers: {"Accept": "application/json"},
+      body: {
+        "name": name,
+        "email": email,
+        "phone": phone,
+        "password": password,
+      },
+    );
 
-// class TrainingAPI {
-//   static Future<List<TrainingModelData>> getTrainings() async {
-//     final url = Uri.parse(Endpoint.trainings);
-//     final response = await http.get(
-//       url,
-//       headers: {"Accept": "application/json"},
-//     );
+    // logging (opsional)
+    // print("REGISTER STATUS: ${response.statusCode}");
+    // print(response.body);
 
-//     log('getTrainings: ${response.statusCode}');
-//     log(response.body);
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return true;
+    }
 
-//     if (response.statusCode == 200) {
-//       final jsonBody = json.decode(response.body);
-//       final List data = jsonBody['data'] as List;
-//       return data.map((e) => TrainingModelData.fromJson(e)).toList();
-//     } else {
-//       throw Exception("Gagal mengambil data pelatihan");
-//     }
-//   }
+    // coba decode pesan error dari backend
+    try {
+      final body = json.decode(response.body);
+      final message = body['message'] ?? body['errors'] ?? 'Register gagal';
+      throw Exception(message.toString());
+    } catch (e) {
+      throw Exception('Register gagal');
+    }
+  }
 
-//   static Future<List<BatchModelData>> getTrainingBatches() async {
-//     final url = Uri.parse(Endpoint.trainingBatches);
-//     final response = await http.get(
-//       url,
-//       headers: {"Accept": "application/json"},
-//     );
+  static Future<bool> registerV2({
+    required String name,
+    required String email,
+    required String password,
+    required String jenisKelamin,
+    required String profilePhoto,
+    required int batchId,
+    required int trainingId,
+  }) async {
+    final url = Uri.parse(Endpoint.register);
 
-//     log('getTrainingBatches: ${response.statusCode}');
-//     log(response.body);
+    final response = await http.post(
+      url,
+      headers: {"Accept": "application/json"},
+      body: {
+        "name": name,
+        "email": email,
+        "password": password,
+        "jenis_kelamin": jenisKelamin,
+        "profile_photo": profilePhoto,
+        "batch_id": batchId.toString(),
+        "training_id": trainingId.toString(),
+      },
+    );
 
-//     if (response.statusCode == 200) {
-//       final jsonBody = json.decode(response.body);
-//       final List data = jsonBody['data'] as List;
-//       return data.map((e) => BatchModelData.fromJson(e)).toList();
-//     } else {
-//       throw Exception("Gagal mengambil data batch pelatihan");
-//     }
-//   }
-// }
+    return response.statusCode == 200 || response.statusCode == 201;
+  }
+
+  // Implementasi login (jika belum ada) contoh pengembalian Map token+user
+  static Future<Map<String, dynamic>> login({
+    required String email,
+    required String password,
+  }) async {
+    final url = Uri.parse(Endpoint.login);
+
+    final res = await http.post(
+      url,
+      headers: {"Accept": "application/json"},
+      body: {"email": email, "password": password},
+    );
+
+    final data = json.decode(res.body);
+
+    if (res.statusCode == 200) {
+      String? token;
+      if (data['token'] != null)
+        token = data['token'];
+      else if (data['access_token'] != null)
+        token = data['access_token'];
+      else if (data['data'] != null && data['data']['token'] != null)
+        token = data['data']['token'];
+
+      Map<String, dynamic> userJson = {};
+      if (data['data'] != null && data['data'] is Map<String, dynamic>) {
+        userJson = Map<String, dynamic>.from(data['data']);
+      } else if (data['user'] != null) {
+        userJson = Map<String, dynamic>.from(data['user']);
+      }
+
+      final user = UserModel.fromJson(userJson);
+      return {'token': token ?? '', 'user': user};
+    }
+
+    throw Exception(data['message'] ?? 'Login gagal');
+  }
+}

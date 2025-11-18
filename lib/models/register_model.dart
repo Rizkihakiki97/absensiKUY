@@ -1,72 +1,45 @@
-// To parse this JSON data, do
-//
-//     final registerScreen = registerScreenFromJson(jsonString);
+class UserModel {
+  final String name;
+  final String email;
+  final String password;
+  final String jenisKelamin; // L / P
+  final String? profilePhoto; // boleh kosong
+  final int batchId;
+  final int trainingId;
 
-import 'dart:convert';
-
-RegisterScreen registerScreenFromJson(String str) =>
-    RegisterScreen.fromJson(json.decode(str));
-
-String registerScreenToJson(RegisterScreen data) => json.encode(data.toJson());
-
-class RegisterScreen {
-  String? message;
-  String? exception;
-  String? file;
-  int? line;
-  List<Trace>? trace;
-
-  RegisterScreen({
-    this.message,
-    this.exception,
-    this.file,
-    this.line,
-    this.trace,
+  UserModel({
+    required this.name,
+    required this.email,
+    required this.password,
+    required this.jenisKelamin,
+    this.profilePhoto,
+    required this.batchId,
+    required this.trainingId,
   });
 
-  factory RegisterScreen.fromJson(Map<String, dynamic> json) => RegisterScreen(
-    message: json["message"],
-    exception: json["exception"],
-    file: json["file"],
-    line: json["line"],
-    trace: json["trace"] == null
-        ? []
-        : List<Trace>.from(json["trace"]!.map((x) => Trace.fromJson(x))),
-  );
+  // Convert JSON ke Model
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    return UserModel(
+      name: json['name'],
+      email: json['email'],
+      password: json['password'],
+      jenisKelamin: json['jenis_kelamin'],
+      profilePhoto: json['profile_photo'],
+      batchId: json['batch_id'],
+      trainingId: json['training_id'],
+    );
+  }
 
-  Map<String, dynamic> toJson() => {
-    "message": message,
-    "exception": exception,
-    "file": file,
-    "line": line,
-    "trace": trace == null
-        ? []
-        : List<dynamic>.from(trace!.map((x) => x.toJson())),
-  };
-}
-
-class Trace {
-  String? file;
-  int? line;
-  String? function;
-  String? traceClass;
-  String? type;
-
-  Trace({this.file, this.line, this.function, this.traceClass, this.type});
-
-  factory Trace.fromJson(Map<String, dynamic> json) => Trace(
-    file: json["file"],
-    line: json["line"],
-    function: json["function"],
-    traceClass: json["class"],
-    type: json["type"],
-  );
-
-  Map<String, dynamic> toJson() => {
-    "file": file,
-    "line": line,
-    "function": function,
-    "class": traceClass,
-    "type": type,
-  };
+  // Convert Model ke JSON
+  Map<String, dynamic> toJson() {
+    return {
+      "name": name,
+      "email": email,
+      "password": password,
+      "jenis_kelamin": jenisKelamin,
+      "profile_photo": profilePhoto,
+      "batch_id": batchId,
+      "training_id": trainingId,
+    };
+  }
 }

@@ -1,22 +1,22 @@
 // To parse this JSON data, do
 //
-//     final loginScreen = loginScreenFromJson(jsonString);
+//     final loginModel = loginModelFromJson(jsonString);
 
 import 'dart:convert';
 
-LoginScreen loginScreenFromJson(String str) =>
-    LoginScreen.fromJson(json.decode(str));
+LoginModel loginModelFromJson(String str) =>
+    LoginModel.fromJson(json.decode(str));
 
-String loginScreenToJson(LoginScreen data) => json.encode(data.toJson());
+String loginModelToJson(LoginModel data) => json.encode(data.toJson());
 
-class LoginScreen {
+class LoginModel {
   String? email;
   String? password;
 
-  LoginScreen({this.email, this.password});
+  LoginModel({this.email, this.password});
 
-  factory LoginScreen.fromJson(Map<String, dynamic> json) =>
-      LoginScreen(email: json["email"], password: json["password"]);
+  factory LoginModel.fromJson(Map<String, dynamic> json) =>
+      LoginModel(email: json["email"], password: json["password"]);
 
   Map<String, dynamic> toJson() => {"email": email, "password": password};
 }

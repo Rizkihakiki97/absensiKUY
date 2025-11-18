@@ -3,7 +3,7 @@ class UserModel {
   final String email;
   final String phone;
   final String? avatarUrl;
-
+  
   UserModel({
     required this.name,
     required this.email,

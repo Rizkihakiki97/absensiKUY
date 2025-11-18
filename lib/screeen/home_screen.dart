@@ -1,9 +1,8 @@
+import 'package:absenkuy/models/attendance_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import '../providers/attendance_provider.dart';
-import '../providers/auth_provider.dart';
 import '../widgets/bottom_nav.dart';
 import 'attendance_screen.dart';
 import 'history_screen.dart';
@@ -29,12 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-
-    /// ✔ Perbaikan: gunakan addPostFrameCallback
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AttendanceProvider>();
-      // context.watch<AttendanceProvider>();
-    });
+    AttendanceManager.instance.seedDemo();
   }
 
   @override
@@ -49,21 +43,40 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class HomePageContent extends StatelessWidget {
+class HomePageContent extends StatefulWidget {
   const HomePageContent({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final attend = context.watch<AttendanceProvider>();
-    final user = auth.user;
+  State<HomePageContent> createState() => _HomePageContentState();
+}
 
+class _HomePageContentState extends State<HomePageContent> {
+  String userName = "";
+  List history = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadUser();
+    history = AttendanceManager.instance.history;
+  }
+
+  Future<void> loadUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      userName = prefs.getString("name") ?? "Guest";
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // HEADER
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -72,7 +85,7 @@ class HomePageContent extends StatelessWidget {
                   children: [
                     const Text('Good Morning!', style: TextStyle(fontSize: 18)),
                     Text(
-                      user?.name ?? 'Guest',
+                      userName,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -90,7 +103,7 @@ class HomePageContent extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            // Check In / Check Out Card
+            // CHECK IN / CHECK OUT
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -99,16 +112,16 @@ class HomePageContent extends StatelessWidget {
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+                children: const [
                   Column(
-                    children: const [
+                    children: [
                       Text('Check In'),
                       SizedBox(height: 4),
                       Text('07:50:00'),
                     ],
                   ),
                   Column(
-                    children: const [
+                    children: [
                       Text('Check Out'),
                       SizedBox(height: 4),
                       Text('17:50:00'),
@@ -120,7 +133,7 @@ class HomePageContent extends StatelessWidget {
 
             const SizedBox(height: 12),
 
-            // Map + distance mock
+            // MAP MOCK
             Row(
               children: [
                 Expanded(
@@ -155,6 +168,7 @@ class HomePageContent extends StatelessWidget {
 
             const SizedBox(height: 12),
 
+            // HISTORY HEADER
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -174,12 +188,11 @@ class HomePageContent extends StatelessWidget {
 
             const SizedBox(height: 8),
 
+            // LIST HISTORY
             Column(
-              children: attend.history.take(3).map((a) {
+              children: history.take(3).map((a) {
                 final d = DateFormat('EEEE, dd MMM').format(a.date);
-                final inTime = a.checkIn != null
-                    ? DateFormat('HH:mm').format(a.checkIn!)
-                    : '-';
+                final inTime = DateFormat('HH:mm').format(a.checkIn);
                 final outTime = a.checkOut != null
                     ? DateFormat('HH:mm').format(a.checkOut!)
                     : '-';
