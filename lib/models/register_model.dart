@@ -1,45 +1,48 @@
-class UserModel {
+class RegisterResponse {
+  final String message;
+  final String token;
+  final RegisterUser user;
+
+  RegisterResponse({
+    required this.message,
+    required this.token,
+    required this.user,
+  });
+
+  factory RegisterResponse.fromJson(Map<String, dynamic> json) {
+    return RegisterResponse(
+      message: json["message"] ?? "",
+      token: json["data"]["token"] ?? "",
+      user: RegisterUser.fromJson(json["data"]["user"]),
+    );
+  }
+}
+
+class RegisterUser {
+  final int id;
   final String name;
   final String email;
-  final String password;
-  final String jenisKelamin; // L / P
-  final String? profilePhoto; // boleh kosong
+  final String jenisKelamin;
   final int batchId;
   final int trainingId;
 
-  UserModel({
+  RegisterUser({
+    required this.id,
     required this.name,
     required this.email,
-    required this.password,
     required this.jenisKelamin,
-    this.profilePhoto,
     required this.batchId,
     required this.trainingId,
   });
 
-  // Convert JSON ke Model
-  factory UserModel.fromJson(Map<String, dynamic> json) {
-    return UserModel(
-      name: json['name'],
-      email: json['email'],
-      password: json['password'],
-      jenisKelamin: json['jenis_kelamin'],
-      profilePhoto: json['profile_photo'],
-      batchId: json['batch_id'],
-      trainingId: json['training_id'],
+  factory RegisterUser.fromJson(Map<String, dynamic> json) {
+    return RegisterUser(
+      id: json["id"],
+      name: json["name"] ?? "",
+      email: json["email"] ?? "",
+      jenisKelamin: json["jenis_kelamin"] ?? "",
+      batchId: int.parse(json["batch_id"].toString()),
+      trainingId: int.parse(json["training_id"].toString()),
     );
-  }
-
-  // Convert Model ke JSON
-  Map<String, dynamic> toJson() {
-    return {
-      "name": name,
-      "email": email,
-      "password": password,
-      "jenis_kelamin": jenisKelamin,
-      "profile_photo": profilePhoto,
-      "batch_id": batchId,
-      "training_id": trainingId,
-    };
   }
 }

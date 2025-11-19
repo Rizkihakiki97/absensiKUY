@@ -2,66 +2,74 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../servises/api.dart';
-import '../models/user_model.dart';
 import 'home_screen.dart';
 import 'register_screen.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final email = TextEditingController();
-    final pass = TextEditingController();
+  State<LoginScreen> createState() => _LoginScreenState();
+}
 
-    Future<void> doLogin() async {
-      try {
-        final res = await AuthAPI.login(
-          email: email.text.trim(),
-          password: pass.text.trim(),
-        );
+class _LoginScreenState extends State<LoginScreen> {
+  final email = TextEditingController();
+  final pass = TextEditingController();
 
-        final token = (res is Map && res['token'] != null)
-            ? (res['token'] as String)
-            : '';
+  bool isLogin = false; // <-- STATUS LOGIN
 
-        String name = "";
-        String userEmail = "";
-        String phone = "";
-
-        final userObj = (res is Map) ? res['user'] : res;
-
-        if (userObj is UserModel) {
-          name = userObj.name;
-          userEmail = userObj.email;
-          phone = userObj.phone;
-        } else if (userObj is Map) {
-          name = userObj['name'] ?? "";
-          userEmail = userObj['email'] ?? "";
-          phone = userObj['phone'] ?? "";
-        }
-
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString("token", token);
-        await prefs.setString("name", name);
-        await prefs.setString("email", userEmail);
-        await prefs.setString("phone", phone);
-
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
-      } catch (e) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("Login gagal: $e")));
-      }
+  Future<void> doLogin() async {
+    if (email.text.isEmpty || pass.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Email dan password wajib diisi")),
+      );
+      return;
     }
 
+    setState(() => isLogin = true); // <-- MULAI LOADING
+
+    try {
+      final res = await AuthAPI.loginUser(
+        email: email.text.trim(),
+        password: pass.text.trim(),
+      );
+
+      final token = res.token ?? '';
+
+      String name = "";
+      String userEmail = "";
+      String phone = "";
+
+      final userObj = res.user;
+
+      name = userObj.name;
+      userEmail = userObj.email;
+      // phone = userObj.phone ?? "";
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString("token", token);
+      await prefs.setString("name", name);
+      await prefs.setString("email", userEmail);
+      await prefs.setString("phone", phone);
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Login gagal: $e")));
+    } finally {
+      setState(() => isLogin = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
-          // BACKGROUND GRADIENT / VIGNETTE
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -76,7 +84,6 @@ class LoginScreen extends StatelessWidget {
             ),
           ),
 
-          // CONTENT
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -85,7 +92,6 @@ class LoginScreen extends StatelessWidget {
                   children: [
                     const SizedBox(height: 10),
 
-                    // TITLE
                     const Text(
                       "Presence App",
                       style: TextStyle(
@@ -97,7 +103,6 @@ class LoginScreen extends StatelessWidget {
 
                     const SizedBox(height: 35),
 
-                    // LOGIN CARD
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
@@ -128,7 +133,6 @@ class LoginScreen extends StatelessWidget {
 
                           const SizedBox(height: 25),
 
-                          // EMAIL FIELD
                           Container(
                             decoration: BoxDecoration(
                               color: Colors.white,
@@ -149,7 +153,6 @@ class LoginScreen extends StatelessWidget {
 
                           const SizedBox(height: 15),
 
-                          // PASSWORD FIELD
                           Container(
                             decoration: BoxDecoration(
                               color: Colors.white,
@@ -175,28 +178,30 @@ class LoginScreen extends StatelessWidget {
 
                           const SizedBox(height: 20),
 
-                          // LOGIN BUTTON
                           SizedBox(
                             width: double.infinity,
                             height: 46,
                             child: ElevatedButton(
-                              onPressed: doLogin,
+                              onPressed: isLogin ? null : doLogin,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF4D8C57),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(25),
                                 ),
                               ),
-                              child: const Text(
-                                "Log In",
-                                style: TextStyle(fontSize: 16),
-                              ),
+                              child: isLogin
+                                  ? const CircularProgressIndicator(
+                                      color: Colors.white,
+                                    )
+                                  : const Text(
+                                      "Log In",
+                                      style: TextStyle(fontSize: 16),
+                                    ),
                             ),
                           ),
 
                           const SizedBox(height: 10),
 
-                          // FORGOT PASSWORD
                           const Text(
                             "Lupa Kata Sandi?",
                             style: TextStyle(color: Colors.white70),
@@ -207,7 +212,6 @@ class LoginScreen extends StatelessWidget {
 
                     const SizedBox(height: 25),
 
-                    // REGISTER TEXT
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../servises/api.dart';
 import 'login_screen.dart';
@@ -24,17 +25,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // Contoh data (bisa diganti API GET)
   final List<Map<String, dynamic>> batchList = [
-    {"id": 1, "label": "Batch 1"},
-    {"id": 2, "label": "Batch 2"},
-    {"id": 3, "label": "Batch 3"},
+    {"id": 1, "label": "Batch 2"},
+    {"id": 2, "label": "Batch 3"},
     {"id": 3, "label": "Batch 4"},
   ];
 
   final List<Map<String, dynamic>> trainingList = [
-    {"id": 1, "label": "Web developer"},
-    {"id": 2, "label": "Teknik komputer"},
-    {"id": 3, "label": "Jaringan komputer"},
-    {"id": 3, "label": "Mobile app developer"},
+    {"id": 1, "label": "Data Management Staff (Operator Komputer)"},
+    {"id": 2, "label": "Bahasa Inggris"},
+    {"id": 3, "label": "Desainer Grafis Madya"},
+    {"id": 4, "label": "Tata Boga"},
+    {"id": 5, "label": "Tata Busana"},
+    {"id": 6, "label": "Perhotelan"},
+    {"id": 7, "label": "Teknisi Komputer"},
+    {"id": 8, "label": "Teknisi Jaringan"},
+    {"id": 9, "label": "Barista"},
+    {"id": 10, "label": "Bahasa Korea"},
+    {"id": 11, "label": "Make Up Artist"},
+    {"id": 12, "label": "Desainer Multimedia"},
+    {"id": 13, "label": "Content Creator"},
+    {"id": 14, "label": "Web Programming"},
+    {"id": 15, "label": "Digital Marketing"},
+    {"id": 16, "label": "Mobile Programming"},
+    {"id": 17, "label": "Akuntansi Junior"},
+    {"id": 18, "label": "Konstruksi Bangunan dengan CAD"},
   ];
 
   Future<void> doRegister() async {
@@ -62,26 +76,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
         trainingId: selectedTraining!,
       );
 
-      if (res == true) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Register berhasil")));
+      // REGISTER SUKSES → simpan token
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString("token", res.token);
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-        );
-      } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Register gagal")));
-      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Registrasi berhasil")));
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
     } catch (e) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text("Error: $e")));
-    } finally {
-      setState(() => loading = false);
+      ).showSnackBar(SnackBar(content: Text("Register gagal: $e")));
     }
   }
 
@@ -164,23 +174,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         const SizedBox(height: 25),
 
-                        // ===========================
-                        // NAME FIELD
-                        // ===========================
                         inputBox(hint: "Nama", controller: name),
 
                         const SizedBox(height: 15),
 
-                        // ===========================
-                        // EMAIL FIELD
-                        // ===========================
                         inputBox(hint: "Email", controller: email),
 
                         const SizedBox(height: 15),
 
-                        // ===========================
-                        // DROPDOWN BATCH
-                        // ===========================
                         dropdownBox(
                           label: "Pilih Batch",
                           value: selectedBatch,
@@ -192,9 +193,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         const SizedBox(height: 15),
 
-                        // ===========================
-                        // DROPDOWN TRAINING
-                        // ===========================
                         dropdownBox(
                           label: "Pilih Training",
                           value: selectedTraining,
@@ -206,9 +204,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         const SizedBox(height: 15),
 
-                        // ===========================
-                        // PASSWORD FIELD
-                        // ===========================
                         inputBox(
                           hint: "Kata Sandi",
                           controller: pass,
@@ -234,7 +229,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     color: Colors.white,
                                   )
                                 : const Text(
-                                    "Log In",
+                                    "Register",
                                     style: TextStyle(fontSize: 16),
                                   ),
                           ),
@@ -251,9 +246,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  // ===============================
-  // WIDGET: TEXTFIELD
-  // ===============================
   Widget inputBox({
     required String hint,
     required TextEditingController controller,
@@ -283,9 +275,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  // ===============================
-  // WIDGET: DROPDOWN
-  // ===============================
   Widget dropdownBox({
     required String label,
     required int? value,
