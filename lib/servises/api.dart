@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'dart:developer';
+import 'dart:math';
+import 'dart:io';
 
 import 'package:absenkuy/constant/endpoint.dart';
 import 'package:absenkuy/models/absenHistory.dart';
 import 'package:absenkuy/models/checkin.dart';
 import 'package:absenkuy/models/checkout.dart';
+import 'package:absenkuy/models/deleted_history.dart';
 import 'package:absenkuy/models/history_today_model.dart';
 import 'package:absenkuy/models/register_model.dart';
 import 'package:absenkuy/models/statistik.dart';
@@ -13,57 +16,76 @@ import 'package:absenkuy/preference/preferences_handler.dart';
 import 'package:http/http.dart' as http;
 
 class AuthAPI {
-  static Future<RegisterResponse> registerV2({
+
+  static String generateToken(String prefix) {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    final rand = Random();
+    return "$prefix-${DateTime.now().millisecondsSinceEpoch}-"
+        "${List.generate(12, (_) => chars[rand.nextInt(chars.length)]).join()}";
+  }
+
+  static Future<RegisterResponse> registerUser({
     required String name,
     required String email,
     required String password,
     required String? jenisKelamin,
-    required String profilePhoto,
     required int batchId,
     required int trainingId,
   }) async {
     final url = Uri.parse(Endpoint.register);
+    http.Response response;
 
-    final response = await http.post(
-      url,
-      headers: {"Accept": "application/json"},
-      body: {
-        "name": name,
-        "email": email,
-        "password": password,
-        "jenis_kelamin": jenisKelamin,
-        "profile_photo": profilePhoto,
-        "batch_id": batchId.toString(),
-        "training_id": trainingId.toString(),
-      },
-    );
+    try {
+      response = await http
+          .post(
+            url,
+            headers: {"Accept": "application/json"},
+            body: {
+              "name": name,
+              "email": email,
+              "password": password,
+              "jenis_kelamin": jenisKelamin,
+              "batch_id": batchId.toString(),
+              "training_id": trainingId.toString(),
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal register: $e");
+    }
 
-    print("REGISTER RESPONSE: ${response.body}");
+    final jsonData = _safeDecode(response.body);
 
-    final jsonData = jsonDecode(response.body);
-
-    if (response.statusCode == 200) {
+    if (response.statusCode == 200 || response.statusCode == 201) {
       return RegisterResponse.fromJson(jsonData);
     } else {
-      throw Exception(jsonData["message"]);
+      throw Exception(jsonData["message"] ?? "Register gagal");
     }
   }
 
+  // ================================================================
+  // LOGIN
+  // ================================================================
   static Future<RegisterResponse> loginUser({
     required String email,
     required String password,
   }) async {
     final url = Uri.parse(Endpoint.login);
+    http.Response response;
 
-    final response = await http.post(
-      url,
-      headers: {"Accept": "application/json"},
-      body: {"email": email, "password": password},
-    );
+    try {
+      response = await http
+          .post(
+            url,
+            headers: {"Accept": "application/json"},
+            body: {"email": email, "password": password},
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal login: $e");
+    }
 
-    log("LOGIN RESPONSE: ${response.body}");
-
-    final jsonRes = json.decode(response.body);
+    final jsonRes = _safeDecode(response.body);
 
     if (response.statusCode == 200) {
       return RegisterResponse.fromJson(jsonRes);
@@ -72,16 +94,31 @@ class AuthAPI {
     }
   }
 
+  // ================================================================
+  // GET PROFILE
+  // ================================================================
   static Future<UserModel> getProfile() async {
     final token = await PreferenceHandler.getToken();
+    if (token == null) throw Exception("Token tidak ditemukan");
+
     final url = Uri.parse(Endpoint.profile);
+    http.Response response;
 
-    final response = await http.get(
-      url,
-      headers: {"Authorization": "Bearer $token"},
-    );
+    try {
+      response = await http
+          .get(
+            url,
+            headers: {
+              "Authorization": "Bearer $token",
+              "Accept": "application/json",
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal mendapatkan profile: $e");
+    }
 
-    final jsonRes = jsonDecode(response.body);
+    final jsonRes = _safeDecode(response.body);
 
     if (response.statusCode == 200) {
       return UserModel.fromJson(jsonRes["data"]);
@@ -90,6 +127,9 @@ class AuthAPI {
     }
   }
 
+  // ================================================================
+  // CHECK-IN
+  // ================================================================
   static Future<Checkin> checkIn({
     required String attendanceDate,
     required String checkInTime,
@@ -97,36 +137,57 @@ class AuthAPI {
     required double checkInLng,
     required String checkInAddress,
     required String status,
+    String? alasanIzin,
   }) async {
     final token = await PreferenceHandler.getToken();
     if (token == null) throw Exception("Token tidak ditemukan");
 
     final url = Uri.parse(Endpoint.checkin);
+    final tokenCheckin = generateToken("CHKIN");
 
-    final response = await http.post(
-      url,
-      headers: {"Authorization": "Bearer $token", "Accept": "application/json"},
-      body: {
-        "attendance_date": attendanceDate,
-        "check_in": checkInTime,
-        "check_in_lat": checkInLat.toString(),
-        "check_in_lng": checkInLng.toString(),
-        "check_in_address": checkInAddress,
-        "status": status,
-      },
-    );
+    final body = {
+      "attendance_date": attendanceDate,
+      "check_in": checkInTime,
+      "check_in_lat": checkInLat.toString(),
+      "check_in_lng": checkInLng.toString(),
+      "check_in_address": checkInAddress,
+      "status": status,
+      "token": tokenCheckin,
+    };
 
-    log("CHECKIN RESPONSE: ${response.body}");
+    if (status == "izin") {
+      body["alasan_izin"] = alasanIzin ?? "";
+    }
 
-    final jsonRes = json.decode(response.body);
+    http.Response response;
 
-    if (response.statusCode == 200) {
+    try {
+      response = await http
+          .post(
+            url,
+            headers: {
+              "Authorization": "Bearer $token",
+              "Accept": "application/json",
+            },
+            body: body,
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal check-in: $e");
+    }
+
+    final jsonRes = _safeDecode(response.body);
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
       return Checkin.fromJson(jsonRes);
     } else {
-      throw Exception(jsonRes["message"]);
+      throw Exception(jsonRes["message"] ?? "Check-in gagal");
     }
   }
 
+  // ================================================================
+  // CHECK-OUT
+  // ================================================================
   static Future<CheckOut> checkOut({
     required String attendanceDate,
     required String checkOutTime,
@@ -134,72 +195,112 @@ class AuthAPI {
     required double checkOutLng,
     required String checkOutAddress,
     required String status,
+    String? alasanIzin,
   }) async {
     final token = await PreferenceHandler.getToken();
     if (token == null) throw Exception("Token tidak ditemukan");
 
     final url = Uri.parse(Endpoint.checkout);
+    final tokenCheckout = generateToken("CHKOUT");
 
-    final response = await http.post(
-      url,
-      headers: {"Authorization": "Bearer $token", "Accept": "application/json"},
-      body: {
-        "attendance_date": attendanceDate,
-        "check_out": checkOutTime,
-        "check_out_lat": checkOutLat.toString(),
-        "check_out_lng": checkOutLng.toString(),
-        "check_out_address": checkOutAddress,
-        "status": status,
-      },
-    );
+    final body = {
+      "attendance_date": attendanceDate,
+      "check_out": checkOutTime,
+      "check_out_lat": checkOutLat.toString(),
+      "check_out_lng": checkOutLng.toString(),
+      "check_out_address": checkOutAddress,
+      "status": status,
+      "token": tokenCheckout,
+    };
 
-    log("CHECKOUT RESPONSE: ${response.body}");
+    if (status == "izin") {
+      body["alasan_izin"] = alasanIzin ?? "";
+    }
 
-    final jsonRes = json.decode(response.body);
+    http.Response response;
 
-    if (response.statusCode == 200) {
+    try {
+      response = await http
+          .post(
+            url,
+            headers: {
+              "Authorization": "Bearer $token",
+              "Accept": "application/json",
+            },
+            body: body,
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal check-out: $e");
+    }
+
+    final jsonRes = _safeDecode(response.body);
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
       return CheckOut.fromJson(jsonRes);
     } else {
-      throw Exception(jsonRes["message"]);
+      throw Exception(jsonRes["message"] ?? "Check-out gagal");
     }
   }
 
+  // ================================================================
+  // TODAY HISTORY
+  // ================================================================
   static Future<HistoryToday> getHistoryToday() async {
     final token = await PreferenceHandler.getToken();
-    if (token == null) throw Exception("Token tidak ada");
+    if (token == null) throw Exception("Token tidak ditemukan");
 
     final url = Uri.parse(Endpoint.historyToday);
+    http.Response response;
 
-    final response = await http.get(
-      url,
-      headers: {"Authorization": "Bearer $token", "Accept": "application/json"},
-    );
+    try {
+      response = await http
+          .get(
+            url,
+            headers: {
+              "Authorization": "Bearer $token",
+              "Accept": "application/json",
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal mengambil data history today: $e");
+    }
 
-    log("TODAY HISTORY RESPONSE: ${response.body}");
-
-    final jsonRes = json.decode(response.body);
+    final jsonRes = _safeDecode(response.body);
 
     if (response.statusCode == 200) {
       return HistoryToday.fromJson(jsonRes);
     } else {
-      throw Exception("Gagal mengambil data today");
+      throw Exception("Gagal mengambil history today");
     }
   }
 
+  // ================================================================
+  // STATISTIK
+  // ================================================================
   static Future<Statistic> getStatistic() async {
     final token = await PreferenceHandler.getToken();
-    if (token == null) throw Exception("Token tidak ada");
+    if (token == null) throw Exception("Token tidak ditemukan");
 
     final url = Uri.parse(Endpoint.statistic);
+    http.Response response;
 
-    final response = await http.get(
-      url,
-      headers: {"Authorization": "Bearer $token", "Accept": "application/json"},
-    );
+    try {
+      response = await http
+          .get(
+            url,
+            headers: {
+              "Authorization": "Bearer $token",
+              "Accept": "application/json",
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal mengambil statistik: $e");
+    }
 
-    log("STATISTIC RESPONSE: ${response.body}");
-
-    final jsonRes = json.decode(response.body);
+    final jsonRes = _safeDecode(response.body);
 
     if (response.statusCode == 200) {
       return Statistic.fromJson(jsonRes);
@@ -208,28 +309,114 @@ class AuthAPI {
     }
   }
 
-  // ===========================
+  // ================================================================
   // HISTORY ABSEN
-  // ===========================
+  // ================================================================
   static Future<HistoryAbsen> getHistoryAbsen() async {
     final token = await PreferenceHandler.getToken();
-    if (token == null) throw Exception("Token tidak ada");
+    if (token == null) throw Exception("Token tidak ditemukan");
 
     final url = Uri.parse(Endpoint.historyAbsen);
+    http.Response response;
 
-    final response = await http.get(
-      url,
-      headers: {"Authorization": "Bearer $token", "Accept": "application/json"},
-    );
+    try {
+      response = await http
+          .get(
+            url,
+            headers: {
+              "Authorization": "Bearer $token",
+              "Accept": "application/json",
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal mengambil history absen: $e");
+    }
 
-    log("ABSEN HISTORY RESPONSE: ${response.body}");
-
-    final jsonRes = json.decode(response.body);
+    final jsonRes = _safeDecode(response.body);
 
     if (response.statusCode == 200) {
       return HistoryAbsen.fromJson(jsonRes);
     } else {
       throw Exception("Gagal mengambil history absen");
+    }
+  }
+
+  // ================================================================
+  // UPDATE PROFILE
+  // ================================================================
+  static Future<RegisterResponse> updateProfile({
+    required String nama,
+    required String token,
+  }) async {
+    final url = Uri.parse(Endpoint.profile);
+    http.Response response;
+
+    try {
+      response = await http
+          .put(
+            url,
+            headers: {
+              "Authorization": "Bearer $token",
+              "Accept": "application/json",
+            },
+            body: {"name": nama},
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal update profile: $e");
+    }
+
+    final jsonRes = _safeDecode(response.body);
+
+    if (response.statusCode == 200) {
+      return RegisterResponse.fromJson(jsonRes);
+    } else {
+      throw Exception(jsonRes["message"] ?? "Update profile gagal");
+    }
+  }
+
+  // ================================================================
+  // DELETE HISTORY
+  // ================================================================
+  static Future<DeleteHistoryModel> deleteHistory({required String id}) async {
+    final token = await PreferenceHandler.getToken();
+    if (token == null) throw Exception("Token tidak ditemukan");
+
+    final url = Uri.parse("${Endpoint.deleteAbsen}/$id");
+    http.Response response;
+
+    try {
+      response = await http
+          .delete(
+            url,
+            headers: {
+              "Authorization": "Bearer $token",
+              "Accept": "application/json",
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      throw Exception("Gagal delete history: $e");
+    }
+
+    final jsonRes = _safeDecode(response.body);
+
+    if (response.statusCode == 200) {
+      return DeleteHistoryModel.fromJson(jsonRes);
+    } else {
+      throw Exception(jsonRes["message"] ?? "Gagal delete history");
+    }
+  }
+
+  // ================================================================
+  // SAFE JSON DECODER
+  // ================================================================
+  static Map<String, dynamic> _safeDecode(String body) {
+    try {
+      return jsonDecode(body);
+    } catch (_) {
+      return {"raw": body};
     }
   }
 }

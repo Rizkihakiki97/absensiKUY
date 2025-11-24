@@ -35,7 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _pages[_index],
-      bottomNavigationBar: AppBottomNav(
+      bottomNavigationBar: BottomNav(
         currentIndex: _index,
         onTap: (i) => setState(() => _index = i),
       ),
@@ -107,7 +107,7 @@ class _HomePageContentState extends State<HomePageContent> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.grey.shade900.withOpacity(0.6),
+                color: Color(0xff0046FF).withOpacity(0.6),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
@@ -140,7 +140,7 @@ class _HomePageContentState extends State<HomePageContent> {
                   child: Container(
                     height: 110,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade900.withOpacity(0.6),
+                      color: Color(0xff73C8D2).withOpacity(0.6),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -158,7 +158,7 @@ class _HomePageContentState extends State<HomePageContent> {
                   width: 80,
                   height: 110,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade900.withOpacity(0.6),
+                    color: Color(0xffDD7BDF).withOpacity(0.6),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(Icons.more_horiz),
@@ -181,7 +181,13 @@ class _HomePageContentState extends State<HomePageContent> {
                     context,
                     MaterialPageRoute(builder: (_) => const HistoryScreen()),
                   ),
-                  child: const Text('Lihat Semua'),
+                  child: const Text(
+                    'Lihat Semua',
+                    style: TextStyle(
+                      color: Colors.black, // ← warna tulisan hitam
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -201,7 +207,7 @@ class _HomePageContentState extends State<HomePageContent> {
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade900.withOpacity(0.6),
+                    color: Color(0xff56DFCF).withOpacity(0.6),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(

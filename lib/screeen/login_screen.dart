@@ -177,28 +177,31 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
 
                           const SizedBox(height: 20),
-
-                          SizedBox(
-                            width: double.infinity,
-                            height: 46,
-                            child: ElevatedButton(
-                              onPressed: isLogin ? null : doLogin,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF4D8C57),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(25),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 46,
+                              child: ElevatedButton(
+                                onPressed: isLogin ? null : doLogin,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF4D8C57),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(25),
+                                  ),
                                 ),
+                                child: isLogin
+                                    ? const CircularProgressIndicator(
+                                        color: Colors.white,
+                                      )
+                                    : const Text(
+                                        "Log In",
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          color: Colors.white, // ← warna tulisan jadi putih
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                               ),
-                              child: isLogin
-                                  ? const CircularProgressIndicator(
-                                      color: Colors.white,
-                                    )
-                                  : const Text(
-                                      "Log In",
-                                      style: TextStyle(fontSize: 16),
-                                    ),
                             ),
-                          ),
 
                           const SizedBox(height: 10),
 

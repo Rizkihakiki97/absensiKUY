@@ -1,6 +1,5 @@
 import 'package:absenkuy/models/absenHistory.dart';
 import 'package:absenkuy/servises/api.dart';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -167,12 +166,12 @@ class _KehadiranPageState extends State<KehadiranPage> {
                 children: [
                   const Text(
                     "Check In",
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                    style: TextStyle(fontSize: 12, color: Colors.white),
                   ),
                   Text(
                     item.checkInTime ?? "-",
                     style: const TextStyle(
-                      color: Colors.greenAccent,
+                      color: Colors.amber,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -187,7 +186,7 @@ class _KehadiranPageState extends State<KehadiranPage> {
                 children: [
                   const Text(
                     "Check Out",
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                    style: TextStyle(color: Colors.white, fontSize: 12),
                   ),
                   Text(
                     item.checkOutTime ?? "-",

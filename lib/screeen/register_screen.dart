@@ -66,12 +66,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => loading = true);
 
     try {
-      final res = await AuthAPI.registerV2(
+      final res = await AuthAPI.registerUser(
         name: name.text.trim(),
         email: email.text.trim(),
         password: pass.text.trim(),
         jenisKelamin: gender,
-        profilePhoto: "",
+        // profilePhoto: "",
         batchId: selectedBatch!,
         trainingId: selectedTraining!,
       );
@@ -230,7 +230,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   )
                                 : const Text(
                                     "Register",
-                                    style: TextStyle(fontSize: 16),
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors
+                                          .white, // ← tulisan Register jadi putih
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                           ),
                         ),

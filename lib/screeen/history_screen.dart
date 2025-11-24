@@ -30,7 +30,7 @@ class HistoryScreen extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.grey.shade900.withOpacity(0.6),
+              color: Color(0xffAEDEFC).withOpacity(0.6),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(

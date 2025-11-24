@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 
-class AppBottomNav extends StatelessWidget {
+class BottomNav extends StatelessWidget {
   final int currentIndex;
   final Function(int) onTap;
-  const AppBottomNav({
-    super.key,
-    required this.currentIndex,
-    required this.onTap,
-  });
+  const BottomNav({super.key, required this.currentIndex, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
